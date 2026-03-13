@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <style>
+    @font-face {
+        font-family: "Rian";
+        src: url("nogada.ttf");
+    }
+
+    #result {
+        font-family: "Rian";
+        font-size: 30px;
+        margin-top: 20px;
+    }
+</style>
+    <meta charset="UTF-8">
+    <title>치환 출력 기능</title>
+</head>
+<body>
+
+<input type="text" id="inputText" placeholder="문자열 입력">
+<button onclick="processText()">확인</button>
+
+<p id="result"></p>
+
+<script>
+function processText() {
+    const text = document.getElementById("inputText").value;
+    const vowels = "aeiou";
+    let resultList = [];
+    let buffer = "";
+
+    // 🔧 여기서 치환 문자 설정하면 됨
+
+    const replaceMap = {
+
+    "ba": "{",
+    "be": "}",
+    "bi": "t",
+    "bo": "l",
+    "bu": "m",
+    "b": "o",
+    "bs": "q",
+
+    "ca": "s",
+    "ce": "u",
+    "ci": "z",
+    "co": "n",
+    "cu": "y",
+
+    "da": "p",
+    "de": "j",
+    "di": "^",
+    "do": "v",
+    "du": "r",
+
+    "ga": "w",
+    "ge": "f",
+    "gi": "`",
+    "go": "x",
+    "gu": "d",
+
+    "g": "b",
+    "gs": "e",
+
+    "ha": "\\",
+    "he": "]",
+    "hi": "_",
+    "ho": "a",
+    "hu": "c",
+
+    "ja": "Z",
+    "je": "N",
+    "ji": "g",
+    "jo": "h",
+    "ju": "i",
+
+    "la": "[",
+    "le": "V",
+    "li": "P",
+    "lo": "T",
+    "lu": "R",
+
+    "l": "U",
+    "ls": "L",
+
+    "ma": "M",
+    "me": "O",
+    "mi": "Q",
+    "mo": "S",
+    "mu": "@",
+
+    "m": "W",
+    "ms": "X",
+
+    "na": "Y",
+    "ne": "K",
+    "ni": "6",
+    "no": "D",
+    "nu": "8",
+
+    "n": "B",
+    "ns": ":",
+
+    "sa": "E",
+    "se": "<",
+    "si": "J",
+    "so": ">",
+    "su": "F",
+
+    "s": "4",
+
+    "va": "5",
+    "ve": "7",
+    "vi": "9",
+    "vo": ";",
+    "vu": "=",
+
+    "wa": "?",
+    "we": "A",
+    "wi": "C",
+
+    "ya": "G",
+    "ye": "H",
+    "yo": " ",
+    "yu": "I",
+
+    "pa": "3",
+    "pe": "-",
+    "pi": "%",
+    "po": "'",
+    "pu": ")",
+
+    "fa": "+",
+    "fe": "2",
+    "fi": "&",
+    "fo": ".",
+    "fu": "(",
+
+    "ta": "#",
+    "te": "/",
+    "ti": "0",
+    "to": "1",
+    "tu": "!",
+
+    "a": "$",
+    "e": ",",
+    "i": "*",
+    "o": "|",
+    "u": "k"
+
+};
+
+    let i = 0;
+    while (i < text.length) {
+
+        const current = text[i];
+        const next = text[i + 1];
+
+        if (!vowels.includes(current.toLowerCase())) {
+
+            if (next && vowels.includes(next.toLowerCase())) {
+                i++;
+                continue;
+            }
+
+            buffer += current;
+            i++;
+        }
+
+        else {
+
+            if (buffer.length > 0) {
+                resultList.push(buffer);
+                buffer = "";
+            }
+
+            if (i > 0 && !vowels.includes(text[i - 1].toLowerCase())) {
+                resultList.push(text[i - 1] + current);
+            } else {
+                resultList.push(current);
+            }
+
+            i++;
+        }
+    }
+
+    if (buffer.length > 0) {
+        resultList.push(buffer);
+    }
+
+    // 🔥 여기서 치환 후 이어붙이기
+    let finalString = "";
+
+    for (let item of resultList) {
+        if (replaceMap[item]) {
+            finalString += replaceMap[item];
+        } else {
+            finalString += item; // 치환 없으면 그대로
+        }
+    }
+
+    document.getElementById("result").innerText = finalString;
+}
+</script>
+
+</body>
+</html>
