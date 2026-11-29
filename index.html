@@ -1,168 +1,236 @@
 <!DOCTYPE html>
-<html>
-
+<html lang="ko" data-theme="dark">
 <head>
-
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>치환 출력 기능</title>
-
 <style>
-
+:root{
+  --bg:#f4f5f8;--panel:#ffffff;--line:#d9dde6;--text:#1a1f2b;--muted:#6b7385;--accent:#3b63e0;--ok:#1f9d55;--warn:#d98a00;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){--bg:#0b0d12;--panel:#151922;--line:#2a3140;--text:#eef1f7;--muted:#8a94a7;--accent:#7aa2ff;--ok:#4cc37d;--warn:#f0b13a;color-scheme:dark}
+}
+:root[data-theme="dark"]{--bg:#0b0d12;--panel:#151922;--line:#2a3140;--text:#eef1f7;--muted:#8a94a7;--accent:#7aa2ff;--ok:#4cc37d;--warn:#f0b13a;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
 body{
-    background:black;
-    color:white;
-    margin:0;
-    height:100vh;
-    display:flex;
-    flex-direction:column;
-    justify-content:center;
-    align-items:center;
+  margin:0;min-height:100vh;background:var(--bg);color:var(--text);
+  font-family:-apple-system,"Segoe UI","Noto Sans KR","Apple SD Gothic Neo",sans-serif;
+  padding:28px 16px 48px;
 }
-
-@font-face {
-    font-family: "Rian";
-    src: url("nogada.ttf");
+.wrap{max-width:1100px;margin:0 auto}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}
+h1{font-size:22px;margin:0;font-weight:700;letter-spacing:-.01em}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:760px){.grid{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;min-width:0}
+.label{font-size:12px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+textarea{
+  width:100%;min-height:300px;resize:vertical;flex:1;
+  background:transparent;color:var(--text);border:1px solid var(--line);border-radius:10px;
+  font:inherit;font-size:18px;line-height:1.6;padding:12px 14px;outline:none;
 }
-
-#inputText{
-    background:black;
-    color:white;
-    border:1px solid white;
-    font-size:20px;
-    padding:10px;
-    margin-bottom:40px;
-}
-
+textarea:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent)}
 #result{
-    font-size:60px;
-    text-align:center;
+  flex:1;min-height:300px;border:1px dashed var(--line);border-radius:10px;padding:12px 14px;
+  font-size:var(--fs,48px);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;
 }
-
-.mapped{
-    font-family:"Rian";
+#result:empty::before{content:"여기에 결과가 표시됩니다";color:var(--muted);font-size:15px}
+.m{font-family:"Rian",monospace}
+.u{font-family:inherit}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+button,.btn{
+  background:transparent;color:var(--text);border:1px solid var(--line);border-radius:9px;
+  padding:8px 13px;font:inherit;font-size:13px;cursor:pointer;transition:.15s;
 }
-
-.unmapped{
-    font-family:inherit;
-}
-
+button:hover,.btn:hover{border-color:var(--accent);color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button.primary:hover{color:#fff;filter:brightness(1.1)}
+.size{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted);margin-left:auto}
+input[type=range]{accent-color:var(--accent);width:120px}
+.chip{display:inline-flex;align-items:center;gap:7px;font-size:12px;color:var(--muted)}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--warn)}
+.chip.ok .dot{background:var(--ok)}
+#file{display:none}
 </style>
-
 </head>
-
-
 <body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>치환 출력 기능</h1>
+      <div class="sub">대소문자 구분 없이, 여러 줄로 입력해도 같은 형식으로 변환됩니다.</div>
+    </div>
+    <button id="theme" title="테마 전환">☀︎ / ☾</button>
+  </header>
 
-<input type="text" id="inputText" placeholder="문자열 입력" oninput="processText()">
+  <div class="grid">
+    <section class="card">
+      <div class="label"><span>입력</span><span id="count">0자</span></div>
+      <textarea id="inputText" placeholder="여기에 문자열을 입력하세요. 엔터로 줄을 바꿀 수 있어요." spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div class="bar">
+        <button id="clear">지우기</button>
+      </div>
+    </section>
 
-<p id="result"></p>
-
+    <section class="card">
+      <div class="label"><span>결과</span></div>
+      <div id="result"></div>
+      <div class="bar">
+        <button id="copy" class="primary">결과 복사</button>
+        <label class="btn" for="file">폰트 불러오기</label>
+        <input type="file" id="file" accept=".ttf,.otf,.woff,.woff2">
+        <span class="chip" id="fontState"><span class="dot"></span><span id="fontText">폰트 확인 중…</span></span>
+        <label class="size">글자 크기
+          <input type="range" id="size" min="20" max="120" value="48">
+        </label>
+      </div>
+    </section>
+  </div>
+</div>
 
 <script>
+const MAP = {
+  "ba":"{","be":"}","bi":"t","bo":"l","bu":"m","b":"o","bs":"q",
+  "ca":"s","ce":"u","ci":"z","co":"n","cu":"y",
+  "da":"p","de":"j","di":"^","do":"v","du":"r",
+  "ga":"w","ge":"f","gi":"`","go":"x","gu":"d","g":"b","gs":"e",
+  "ha":"\\","he":"]","hi":"_","ho":"a","hu":"c",
+  "ja":"Z","je":"N","ji":"g","jo":"h","ju":"i",
+  "la":"[","le":"V","li":"P","lo":"T","lu":"R","l":"U","ls":"L",
+  "ma":"M","me":"O","mi":"Q","mo":"S","mu":"@","m":"W","ms":"X",
+  "na":"Y","ne":"K","ni":"6","no":"D","nu":"8","n":"B","ns":":",
+  "sa":"E","se":"<","si":"J","so":">","su":"F","s":"4",
+  "va":"5","ve":"7","vi":"9","vo":";","vu":"=",
+  "wa":"?","we":"A","wi":"C",
+  "ya":"G","ye":"H","yo":"I","yu":"3",
+  "pa":"-","pe":"%","pi":"'","po":")","pu":"+",
+  "fa":"2","fe":"&","fi":".","fo":"(","fu":"#",
+  "ta":"/","te":"0","ti":"1","to":"!","tu":"$",
+  "a":",","e":"*","i":"|","o":"k","u":"\""
+};
+const VOW = new Set(["a","e","i","o","u"]);
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
-function processText() {
-
-    const fullText = document.getElementById("inputText").value;
-
-    // 공백 기준으로 단어 분리
-    const words = fullText.split(" ");
-
-    const vowels = "aeiou";
-
-    const replaceMap = {
-
-    "ba":"{","be":"}","bi":"t","bo":"l","bu":"m","b":"o","bs":"q",
-    "ca":"s","ce":"u","ci":"z","co":"n","cu":"y",
-    "da":"p","de":"j","di":"^","do":"v","du":"r",
-    "ga":"w","ge":"f","gi":"`","go":"x","gu":"d","g":"b","gs":"e",
-    "ha":"\\","he":"]","hi":"_","ho":"a","hu":"c",
-    "ja":"Z","je":"N","ji":"g","jo":"h","ju":"i",
-    "la":"[","le":"V","li":"P","lo":"T","lu":"R","l":"U","ls":"L",
-    "ma":"M","me":"O","mi":"Q","mo":"S","mu":"@","m":"W","ms":"X",
-    "na":"Y","ne":"K","ni":"6","no":"D","nu":"8","n":"B","ns":":",
-    "sa":"E","se":"<","si":"J","so":">","su":"F","s":"4",
-    "va":"5","ve":"7","vi":"9","vo":";","vu":"=",
-    "wa":"?","we":"A","wi":"C",
-    "ya":"G","ye":"H","yo":"I","yu":"3",
-    "pa":"-","pe":"%","pi":"'","po":")","pu":"+",
-    "fa":"2","fe":"&","fi":".","fo":"(","fu":"#",
-    "ta":"/","te":"0","ti":"1","to":"!","tu":"$",
-    "a":",","e":"*","i":"|","o":"k","u":"\""
-
-    };
-
-    let finalString = "";
-
-    for (let w = 0; w < words.length; w++) {
-
-        const text = words[w];
-
-        let resultList = [];
-        let buffer = "";
-
-        let i = 0;
-
-        while (i < text.length) {
-
-            const current = text[i];
-            const next = text[i + 1];
-
-            if (!vowels.includes(current.toLowerCase())) {
-
-                if (next && vowels.includes(next.toLowerCase())) {
-                    i++;
-                    continue;
-                }
-
-                buffer += current;
-                i++;
-            }
-
-            else {
-
-                if (buffer.length > 0) {
-                    resultList.push(buffer);
-                    buffer = "";
-                }
-
-                if (i > 0 && !vowels.includes(text[i - 1].toLowerCase())) {
-                    resultList.push(text[i - 1] + current);
-                } 
-                else {
-                    resultList.push(current);
-                }
-
-                i++;
-            }
-
-        }
-
-        if (buffer.length > 0) {
-            resultList.push(buffer);
-        }
-
-        for (let item of resultList) {
-
-            if (replaceMap[item]) {
-                finalString += '<span class="mapped">' + replaceMap[item] + '</span>';
-            } 
-            else {
-                finalString += '<span class="unmapped">' + item + '</span>';
-            }
-
-        }
-
-        if (w < words.length - 1) {
-            finalString += " ";
-        }
-
+function convertWord(word){
+  const raw = Array.from(word);
+  const low = raw.map(c => c.toLowerCase());   // 대소문자 무시
+  const n = raw.length;
+  const groups = [];
+  let buf = [];
+  let i = 0;
+  while (i < n){
+    if (!VOW.has(low[i])){
+      if (i + 1 < n && VOW.has(low[i + 1])){ i++; continue; }
+      buf.push(i); i++;
+    } else {
+      if (buf.length){ groups.push(buf); buf = []; }
+      if (i > 0 && !VOW.has(low[i - 1])) groups.push([i - 1, i]);
+      else groups.push([i]);
+      i++;
     }
+  }
+  if (buf.length) groups.push(buf);
 
-    document.getElementById("result").innerHTML = finalString;
-
+  let html = "";
+  for (const g of groups){
+    const key = g.map(j => low[j]).join("");
+    if (Object.prototype.hasOwnProperty.call(MAP, key)){
+      html += '<span class="m">' + esc(MAP[key]) + '</span>';
+    } else {
+      html += '<span class="u">' + esc(g.map(j => raw[j]).join("")) + '</span>';
+    }
+  }
+  return html;
 }
 
-</script>
+function processText(){
+  const text = $("inputText").value;
+  let html = "";
+  for (const part of text.split(/(\s+)/)){      // 공백·줄바꿈·탭을 그대로 보존
+    if (!part) continue;
+    html += /^\s+$/.test(part) ? part : convertWord(part);
+  }
+  $("result").innerHTML = html;
+  $("count").textContent = Array.from(text).length + "자";
+}
 
+/* ---------- 폰트 ---------- */
+function idb(mode, fn){
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("rian-font", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("f");
+    r.onsuccess = () => {
+      const t = r.result.transaction("f", mode);
+      const q = fn(t.objectStore("f"));
+      t.oncomplete = () => res(q.result);
+      t.onerror = () => rej(t.error);
+    };
+    r.onerror = () => rej(r.error);
+  });
+}
+function setState(ok, msg){
+  $("fontState").classList.toggle("ok", ok);
+  $("fontText").textContent = msg;
+}
+async function applyFont(source){
+  const ff = new FontFace("Rian", source);
+  await ff.load();
+  document.fonts.add(ff);
+}
+async function initFont(){
+  try {                                   // 1) 이전에 불러와 저장해 둔 폰트
+    const buf = await idb("readonly", s => s.get("font"));
+    if (buf){ await applyFont(buf); setState(true, "저장된 폰트 사용 중"); return; }
+  } catch(e){}
+  try {                                   // 2) 같은 폴더의 nogada.ttf
+    await applyFont("url(nogada.ttf)");
+    setState(true, "nogada.ttf 적용됨");
+    return;
+  } catch(e){}
+  setState(false, "폰트 없음 — ‘폰트 불러오기’로 nogada.ttf를 선택하세요");
+}
+$("file").addEventListener("change", async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    await applyFont(buf.slice(0));
+    setState(true, f.name + " 적용됨");
+    try { await idb("readwrite", s => s.put(buf, "font")); } catch(_){}
+  } catch(err){
+    setState(false, "폰트를 읽지 못했어요");
+  }
+});
+
+/* ---------- UI ---------- */
+$("inputText").addEventListener("input", processText);
+$("clear").onclick = () => { $("inputText").value = ""; processText(); $("inputText").focus(); };
+$("size").addEventListener("input", e => $("result").style.setProperty("--fs", e.target.value + "px"));
+$("theme").onclick = () => {
+  const r = document.documentElement;
+  r.dataset.theme = r.dataset.theme === "light" ? "dark" : "light";
+};
+$("copy").onclick = async () => {
+  const text = $("result").textContent;
+  const done = () => { $("copy").textContent = "복사됨 ✓"; setTimeout(() => $("copy").textContent = "결과 복사", 1200); };
+  try { await navigator.clipboard.writeText(text); done(); }
+  catch(e){
+    const t = document.createElement("textarea");
+    t.value = text; document.body.appendChild(t); t.select();
+    try { document.execCommand("copy"); done(); } catch(_){}
+    t.remove();
+  }
+};
+
+initFont();
+processText();
+</script>
 </body>
 </html>
