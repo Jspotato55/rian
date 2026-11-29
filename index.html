@@ -125,13 +125,17 @@ function convertWord(word){
   const groups = [];
   let buf = [];
   let i = 0;
+  const isL = c => /^[a-z]$/.test(c);
   while (i < n){
-    if (!VOW.has(low[i])){
+    if (!isL(low[i])){                        // 쉼표·마침표·숫자 등은 단어 경계로 취급
+      if (buf.length){ groups.push(buf); buf = []; }
+      groups.push([i]); i++;
+    } else if (!VOW.has(low[i])){
       if (i + 1 < n && VOW.has(low[i + 1])){ i++; continue; }
       buf.push(i); i++;
     } else {
       if (buf.length){ groups.push(buf); buf = []; }
-      if (i > 0 && !VOW.has(low[i - 1])) groups.push([i - 1, i]);
+      if (i > 0 && isL(low[i - 1]) && !VOW.has(low[i - 1])) groups.push([i - 1, i]);
       else groups.push([i]);
       i++;
     }
